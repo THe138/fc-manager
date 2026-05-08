@@ -1,0 +1,2 @@
+# fc-manager
+Futistiimin hallintasovellus
