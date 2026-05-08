@@ -1,0 +1,55 @@
+{
+  "name": "FC Manager",
+  "short_name": "FC Manager",
+  "description": "Jalkapallojoukkueen hallintasovellus",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1f14",
+  "theme_color": "#0f1f14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "fc_manager_icons/icon_72x72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "fc_manager_icons/icon_96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "fc_manager_icons/icon_128x128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "fc_manager_icons/icon_144x144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "fc_manager_icons/icon_152x152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
+      "src": "fc_manager_icons/icon_192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "fc_manager_icons/icon_256x256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "fc_manager_icons/icon_512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

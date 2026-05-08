@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0f1f14"/>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FC Manager">
+<link rel="apple-touch-icon" href="fc_manager_icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="152x152" href="fc_manager_icons/icon_152x152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="fc_manager_icons/icon_167x167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="fc_manager_icons/icon_180x180.png">
+<title>FC Manager</title>
+<link rel="icon" type="image/x-icon" href="fc_manager_icons/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="fc_manager_icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="fc_manager_icons/icon_192x192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--green:#1a5c2e;--green-light:#2d8a47;--green-pale:#e8f5ed;--accent:#e8b84b;--dark:#0f1f14;--orange:#d4621a;--text:#1a2e1f;--text-muted:#5a7060;--border:rgba(26,92,46,0.15);--surface:#fff;--surface-2:#f4f8f5;--danger:#c0392b;}
+body{font-family:'Barlow',sans-serif;background:var(--surface-2);color:var(--text);min-height:100vh;}
+.app{display:flex;flex-direction:column;min-height:100vh;}
+.loading-screen{position:fixed;inset:0;background:var(--dark);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity 0.3s;}
+.loading-screen.hidden{opacity:0;pointer-events:none;}
+.loading-logo{width:64px;height:64px;background:var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:36px;}
+.loading-title{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:28px;color:white;letter-spacing:1px;}
+.loading-sub{font-size:13px;color:rgba(255,255,255,0.5);text-align:center;max-width:280px;}
+.loading-spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-error{display:none;margin-top:8px;max-width:300px;text-align:center;}
+.loading-error p{font-size:13px;color:rgba(255,255,255,0.75);margin-bottom:4px;}
+.loading-error small{font-size:11px;color:rgba(255,255,255,0.4);display:block;margin-bottom:14px;}
+.loading-error button{background:var(--accent);color:#333;border:none;padding:11px 26px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;}
+.topbar{background:var(--dark);color:white;padding:0 1rem 0 0.75rem;display:flex;align-items:center;justify-content:space-between;height:52px;border-bottom:3px solid var(--accent);position:sticky;top:0;z-index:50;gap:10px;}
+.logo-badge{width:30px;height:30px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.team-input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:white;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;padding:4px 10px;border-radius:6px;outline:none;width:150px;text-align:center;}
+.team-input:focus{border-color:var(--accent);}
+.topbar-right{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.lang-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#aaa;transition:background 0.3s;flex-shrink:0;}
+.sync-dot.synced{background:#4caf50;}.sync-dot.syncing{background:var(--accent);animation:pulse 1s infinite;}.sync-dot.error{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.sync-label{font-size:11px;color:rgba(255,255,255,0.45);}
+.nav{background:var(--green);display:flex;padding:0 1rem;overflow-x:auto;position:sticky;top:52px;z-index:49;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-btn{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.8px;color:rgba(255,255,255,0.65);background:none;border:none;padding:10px 12px;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent;}
+.nav-btn:hover,.nav-btn.active{color:var(--accent);}.nav-btn.active{border-bottom-color:var(--accent);}
+.content{padding:1.25rem;max-width:920px;margin:0 auto;width:100%;flex:1;}
+.page{display:none;}.page.active{display:block;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem;flex-wrap:wrap;gap:8px;}
+.section-title{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;color:var(--orange);}
+.btn-primary{background:var(--green);color:white;border:none;padding:8px 15px;border-radius:7px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent;}
+.btn-primary:active{background:var(--green-light);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-danger{background:var(--danger);color:white;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;-webkit-tap-highlight-color:transparent;}
+.btn-ghost{background:none;border:1.5px solid var(--border);color:var(--text-muted);padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:500;-webkit-tap-highlight-color:transparent;}
+.btn-ghost:hover{border-color:var(--green);color:var(--green);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem;margin-bottom:1rem;}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.player-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem;display:flex;align-items:center;gap:10px;position:relative;}
+.p-avatar{width:44px;height:44px;border-radius:50%;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:16px;color:var(--green);flex-shrink:0;}
+.p-info{flex:1;min-width:0;}
+.p-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.p-meta{font-size:12px;color:var(--text-muted);margin-top:1px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
+.p-num{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:20px;color:var(--green);min-width:26px;text-align:right;}
+.p-actions{display:flex;gap:4px;margin-top:6px;}
+.pos-badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 6px;border-radius:4px;}
+.pos-MV{background:#fff3cd;color:#6b5200;}.pos-PU{background:#d1f0e0;color:#1a5c2e;}.pos-KE{background:#d4edff;color:#0c4d8c;}.pos-HY{background:#fde8e8;color:#8c1a1a;}.pos-EI{background:#f0f0f0;color:#555;}
+.team-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;}
+.inj-dot{width:7px;height:7px;border-radius:50%;background:var(--danger);position:absolute;top:8px;right:8px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:flex-end;justify-content:center;z-index:200;padding:0;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:18px 18px 0 0;padding:1.5rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+@media(min-width:600px){.modal-overlay{align-items:center;padding:1rem;}.modal{border-radius:14px;max-height:88vh;}}
+.modal-drag{width:40px;height:4px;background:#ddd;border-radius:2px;margin:0 auto 1.1rem;}
+.modal-title{font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:900;color:var(--green);margin-bottom:1.1rem;}
+.fg{margin-bottom:.85rem;}
+.fl{font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;display:block;text-transform:uppercase;letter-spacing:.5px;}
+.fi,.fs,.fta{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Barlow',sans-serif;font-size:16px;color:var(--text);background:var(--surface);outline:none;-webkit-appearance:none;}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--green);}
+.fta{min-height:70px;resize:vertical;font-size:15px;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.1rem;}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem;text-align:center;}
+.stat-number{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;color:var(--green);line-height:1;}
+.stat-label{font-size:11px;color:var(--text-muted);margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.event-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;display:flex;align-items:center;gap:.9rem;margin-bottom:8px;}
+.ev-date{text-align:center;min-width:48px;background:var(--green-pale);border-radius:8px;padding:5px 7px;flex-shrink:0;}
+.ev-day{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;color:var(--green);line-height:1;}
+.ev-mon{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--green-light);}
+.ev-details{flex:1;min-width:0;}
+.ev-name{font-weight:600;font-size:14px;}
+.ev-meta{font-size:12px;color:var(--text-muted);margin-top:1px;}
+.ev-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;}
+.type-harjoitus,.type-Practice{background:var(--green-pale);color:var(--green);}
+.type-ottelu,.type-Game{background:#fff3cd;color:#6b5200;}
+.type-muu,.type-Other{background:#f0f0f0;color:#555;}
+.res-badge{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;padding:3px 10px;border-radius:6px;background:var(--green-pale);color:var(--green);white-space:nowrap;}
+.field-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;}
+.notes-area{width:100%;min-height:90px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;color:var(--text);background:var(--surface);outline:none;resize:vertical;}
+.notes-area:focus{border-color:var(--green);}
+.att-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px;}
+.att-list{display:flex;flex-direction:column;gap:8px;}
+.att-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;display:flex;align-items:center;gap:10px;}
+.att-avatar{width:38px;height:38px;border-radius:50%;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:14px;color:var(--green);flex-shrink:0;}
+.att-info{flex:1;min-width:0;}
+.att-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.att-bar-wrap{height:6px;background:#e8f5ed;border-radius:3px;margin-top:4px;overflow:hidden;}
+.att-bar{height:100%;background:var(--green);border-radius:3px;}
+.att-pct{font-size:12px;color:var(--text-muted);}
+.att-toggle{display:flex;gap:6px;flex-shrink:0;}
+.att-btn{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--border);background:none;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.att-btn.present{background:#d1f0e0;border-color:#1a5c2e;}.att-btn.absent{background:#fde8e8;border-color:#c0392b;}
+.tab-bar{display:flex;border-bottom:2px solid var(--border);margin-bottom:1.1rem;overflow-x:auto;}
+.tab-bar::-webkit-scrollbar{display:none;}
+.tab-btn{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.5px;color:var(--text-muted);background:none;border:none;padding:8px 16px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.tab-btn.active{color:var(--green);border-bottom-color:var(--green);}
+.lineup-svg{width:100%;display:block;}
+.ps-panel{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.75rem;margin-top:.75rem;}
+.ps-title{font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.5rem;}
+.ps-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.ps-chip{font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ps-chip.selected{background:var(--green);color:white;border-color:var(--green);}
+.ps-chip.in-lineup{background:var(--green-pale);color:var(--green);border-color:var(--green-light);}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--text-muted);}
+.empty-state i{font-size:40px;display:block;margin-bottom:.75rem;color:#c8dece;}
+.team-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;}
+.team-tab{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:7px 16px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.team-tab.active{background:var(--green);color:white;border-color:var(--green);}
+.team-chip-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.team-chip{display:flex;align-items:center;gap:5px;background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--text);}
+.team-chip button{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;line-height:1;padding:0 2px;}
+.color-picker-panel{margin-top:8px;padding:8px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border);}
+.color-swatches{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;}
+.color-swatch{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent;-webkit-tap-highlight-color:transparent;}
+.color-swatch.selected{border-color:#333;}
+.filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap;}
+.form-check{display:flex;align-items:center;gap:8px;}
+.form-check input{width:18px;height:18px;accent-color:var(--danger);}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--dark);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:400;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+@media(max-width:480px){.fr{grid-template-columns:1fr;}.player-grid{grid-template-columns:1fr;}.content{padding:1rem .75rem;}}
+</style>
+</head>
+<body>
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">⚽</div>
+  <div class="loading-title">FC MANAGER</div>
+  <div class="loading-spinner" id="loadingSpinner"></div>
+  <div class="loading-sub" id="loadingMsg">Yhdistetään...</div>
+  <div class="loading-error" id="loadingError">
+    <p id="loadingErrorMsg"></p>
+    <small id="loadingErrorHint"></small>
+    <button id="dismissBtn">Jatka ilman yhteyttä</button>
+  </div>
+</div>
+<div class="app">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="logo-badge">⚽</div>
+      <input class="team-input" type="text" id="teamNameInput" value="Joukkueeni" maxlength="28"/>
+    </div>
+    <div class="topbar-right">
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">🇬🇧 EN</button>
+      <div class="sync-dot" id="syncDot"></div>
+      <span class="sync-label" id="syncLabel">–</span>
+      <div style="font-size:12px;color:rgba(255,255,255,0.4);"><span id="playerCount">0</span> <span id="playerCountLabel">pelaajaa</span></div>
+    </div>
+  </div>
+  <nav class="nav" id="mainNav">
+    <button class="nav-btn active" id="navPlayers" onclick="switchPage('players',this)"><i class="ti ti-users"></i><span>Pelaajat</span></button>
+    <button class="nav-btn" id="navAttendance" onclick="switchPage('attendance',this)"><i class="ti ti-clipboard-check"></i><span>Osallistuminen</span></button>
+    <button class="nav-btn" id="navLineup" onclick="switchPage('lineup',this)"><i class="ti ti-layout-grid"></i><span>Kokoonpano</span></button>
+    <button class="nav-btn" id="navEvents" onclick="switchPage('events',this)"><i class="ti ti-calendar"></i><span>Kalenteri</span></button>
+    <button class="nav-btn" id="navStats" onclick="switchPage('stats',this)"><i class="ti ti-chart-bar"></i><span>Tilastot</span></button>
+  </nav>
+  <main class="content">
+    <!-- PLAYERS -->
+    <div class="page active" id="page-players">
+      <div class="section-header">
+        <h1 class="section-title" id="titlePlayers">Pelaajat</h1>
+        <button class="btn-primary" onclick="openPlayerModal()"><i class="ti ti-plus"></i><span id="btnAddPlayer">Lisää pelaaja</span></button>
+      </div>
+      <div class="filter-bar">
+        <span id="labelShow" style="font-size:13px;font-weight:600;color:var(--text-muted);">Näytä:</span>
+        <div id="playerFilterTabs" class="team-tabs" style="margin-bottom:0;"></div>
+      </div>
+      <div id="playerGrid" class="player-grid"></div>
+    </div>
+    <!-- ATTENDANCE -->
+    <div class="page" id="page-attendance">
+      <div class="section-header"><h1 class="section-title" id="titleAttendance">Osallistuminen</h1></div>
+      <div class="card">
+        <div class="att-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label id="labelEvent" style="font-size:13px;font-weight:600;color:var(--text-muted);">Tapahtuma:</label>
+            <select class="fs" id="attEventSelect" onchange="renderAttendance()" style="width:220px;padding:9px 10px;font-size:15px;"></select>
+          </div>
+          <button class="btn-primary btn-sm" onclick="markAllPresent()"><i class="ti ti-check"></i><span id="btnAllPresent">Kaikki paikalla</span></button>
+        </div>
+        <div id="attList" class="att-list"></div>
+      </div>
+      <div class="card">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--green);margin-bottom:10px;"><i class="ti ti-chart-bar"></i> <span id="labelAttStats">Osallistumisprosentit</span></div>
+        <div id="attStats"></div>
+      </div>
+    </div>
+    <!-- LINEUP -->
+    <div class="page" id="page-lineup">
+      <div class="section-header"><h1 class="section-title" id="titleLineup">Kokoonpano</h1></div>
+      <div class="card" style="padding:.85rem 1rem;margin-bottom:1rem;">
+        <div id="labelTeam" style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem;">Joukkue</div>
+        <div id="lineupTeamTabs" class="team-tabs" style="margin-bottom:0;"></div>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchLineupMode('11v11',this)">11 vs 11</button>
+        <button class="tab-btn" onclick="switchLineupMode('8v8',this)">8 vs 8</button>
+        <button class="tab-btn" onclick="switchLineupMode('5v5',this)">5 vs 5</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:.9rem;flex-wrap:wrap;">
+        <span id="labelFormation" style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;color:var(--green);">Muodostelma:</span>
+        <select class="fs" id="lineupFormation" onchange="onLineupFormationChange()" style="width:130px;padding:9px 10px;font-size:15px;"></select>
+        <button class="btn-ghost btn-sm" onclick="clearLineup()"><i class="ti ti-refresh"></i><span id="btnClear">Tyhjennä</span></button>
+        <button class="btn-primary btn-sm" onclick="saveLineupNotes()"><i class="ti ti-device-floppy"></i><span id="btnSaveLineup">Tallenna</span></button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <div class="field-wrap" style="flex:1;min-width:0;margin-bottom:0;">
+          <svg class="lineup-svg" id="lineupSvg" viewBox="0 0 340 500" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div style="flex-shrink:0;width:84px;background:#f5a05a;border-radius:10px;padding:8px 6px;">
+          <div id="labelSubs" style="font-size:10px;font-weight:700;color:white;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;text-align:center;">Vaihtop.</div>
+          <div id="subsList" style="display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+      </div>
+      <div class="ps-panel" id="playerSelectPanel" style="display:none;margin-top:10px;">
+        <div class="ps-title" id="labelSelectPlayer">Valitse pelaaja</div>
+        <div class="ps-grid" id="psGrid"></div>
+        <button class="btn-ghost btn-sm" style="margin-top:8px;" onclick="cancelSlotSelect()"><span id="btnCancel">Peruuta</span></button>
+      </div>
+      <div style="margin-top:.75rem;">
+        <label class="fl" id="labelLineupNotes">Kokoonpanon muistiinpanot</label>
+        <textarea class="notes-area" id="lineupNotes" placeholder="Avauskokoonpano, vaihtopenkki, taktiset roolit..."></textarea>
+      </div>
+    </div>
+    <!-- CALENDAR -->
+    <div class="page" id="page-events">
+      <div class="section-header">
+        <h1 class="section-title" id="titleCalendar">Kalenteri</h1>
+        <button class="btn-primary" onclick="openEventModal()"><i class="ti ti-plus"></i><span id="btnAddEvent">Lisää</span></button>
+      </div>
+      <div id="eventList"></div>
+    </div>
+    <!-- STATS -->
+    <div class="page" id="page-stats">
+      <div class="section-header"><h1 class="section-title" id="titleStats">Tilastot</h1></div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-number" id="statP">0</div><div class="stat-label" id="statLabelP">Pelaajat</div></div>
+        <div class="stat-card"><div class="stat-number" id="statG">0</div><div class="stat-label" id="statLabelG">Ottelut</div></div>
+        <div class="stat-card"><div class="stat-number" id="statT">0</div><div class="stat-label" id="statLabelT">Harjoitukset</div></div>
+      </div>
+      <div class="card">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--green);margin-bottom:10px;" id="labelPlayerStats">Pelaajatilastot</div>
+        <div id="statsTable"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<!-- TEAMS MODAL -->
+<div class="modal-overlay" id="teamsModal">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title" id="teamsModalTitle">Hallitse joukkueita</div>
+    <div class="fg">
+      <label class="fl" id="labelCurrentTeams">Nykyiset joukkueet</label>
+      <div id="teamChipList" class="team-chip-list" style="margin-bottom:.75rem;min-height:32px;"></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:.6rem;">
+        <input class="fi" id="newTeamInput" type="text" placeholder="Uusi joukkue, esim. Team C" maxlength="30" style="flex:1;"/>
+        <button class="btn-primary btn-sm" onclick="addTeam()"><i class="ti ti-plus"></i><span id="btnAdd">Lisää</span></button>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-primary" onclick="closeTeamsModal()"><i class="ti ti-check"></i><span id="btnDone">Valmis</span></button></div>
+  </div>
+</div>
+<!-- PLAYER MODAL -->
+<div class="modal-overlay" id="playerModal">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title" id="pmTitle">Uusi pelaaja</div>
+    <div class="fr">
+      <div class="fg"><label class="fl" for="pFirst">Etunimi</label><input class="fi" id="pFirst" type="text" placeholder="Matti"/></div>
+      <div class="fg"><label class="fl" for="pLast">Sukunimi</label><input class="fi" id="pLast" type="text" placeholder="Virtanen"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl" for="pNum">Paita #</label><input class="fi" id="pNum" type="number" min="1" max="99" placeholder="10" inputmode="numeric"/></div>
+      <div class="fg"><label class="fl" for="pPos">Pelipaikka</label>
+        <select class="fs" id="pPos">
+          <option value="EI">Ei määritelty</option>
+          <option value="MV">MV – Maalivahti</option>
+          <option value="PU">PU – Puolustaja</option>
+          <option value="KE">KE – Keskikenttä</option>
+          <option value="HY">HY – Hyökkääjä</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl" for="pYear">Syntymävuosi</label><input class="fi" id="pYear" type="number" min="1950" max="2025" placeholder="2005" inputmode="numeric"/></div>
+      <div class="fg"><label class="fl" for="pTeam">Joukkue</label><select class="fs" id="pTeam"></select></div>
+    </div>
+    <div class="fg"><label class="fl" for="pNotes">Muistiinpanot</label><textarea class="fta" id="pNotes" placeholder="Erityistaidot, kehitysalueet, loukkaantumiset..."></textarea></div>
+    <div class="form-check"><input type="checkbox" id="pInjured"/><label for="pInjured" style="font-size:14px;font-weight:500;cursor:pointer;">Loukkaantunut</label></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closePlayerModal()"><span id="btnCancelP">Peruuta</span></button>
+      <button class="btn-primary" onclick="savePlayer()"><i class="ti ti-check"></i><span id="btnSaveP">Tallenna</span></button>
+    </div>
+  </div>
+</div>
+<!-- EVENT MODAL -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title" id="emTitle">Uusi tapahtuma</div>
+    <div class="fg"><label class="fl" for="eName">Nimi / Vastustaja</label><input class="fi" id="eName" type="text" placeholder="esim. FC Turku tai Tiistai-harjoitus"/></div>
+    <div class="fr">
+      <div class="fg"><label class="fl" for="eType">Tyyppi</label>
+        <select class="fs" id="eType" onchange="toggleResult()">
+          <option value="harjoitus">Harjoitus</option>
+          <option value="ottelu">Ottelu</option>
+          <option value="muu">Muu</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl" for="eDate">Päivämäärä</label><input class="fi" id="eDate" type="date"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl" for="eTime">Alkaa</label><input class="fi" id="eTime" type="time"/></div>
+      <div class="fg"><label class="fl" for="eTimeEnd">Loppuu</label><input class="fi" id="eTimeEnd" type="time"/></div>
+    </div>
+    <div class="fg"><label class="fl" for="eLocation">Paikka</label><input class="fi" id="eLocation" type="text" placeholder="Kenttä / Halli"/></div>
+    <div class="fg" id="resultGroup" style="display:none;"><label class="fl" for="eResult">Tulos (esim. 2-1)</label><input class="fi" id="eResult" type="text" placeholder="2-1" maxlength="10"/></div>
+    <div class="fg"><label class="fl" for="eNotes">Muistiinpanot</label><textarea class="fta" id="eNotes" placeholder="Harjoituksen sisältö, pelin kulku..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeEventModal()"><span id="btnCancelE">Peruuta</span></button>
+      <button class="btn-primary" onclick="saveEvent()"><i class="ti ti-check"></i><span id="btnSaveE">Tallenna</span></button>
+    </div>
+  </div>
+</div>
+<script>
+
+// ── TRANSLATIONS ─────────────────────────────────────────────────────────────
+const TR={
+  fi:{months:['tammi','helmi','maalis','huhti','touko','kesä','heinä','elo','syys','loka','marras','joulu'],
+    players:'Pelaajat',attendance:'Osallistuminen',lineup:'Kokoonpano',calendar:'Kalenteri',stats:'Tilastot',
+    addPlayer:'Lisää pelaaja',show:'Näytä:',all:'Kaikki',manageTeams:'Joukkueet',
+    attEvent:'Tapahtuma:',allPresent:'Kaikki paikalla',attStats:'Osallistumisprosentit',attPct:'% osallistuminen',
+    teamLabel:'Joukkue',formation:'Muodostelma:',clear:'Tyhjennä',save:'Tallenna',subs:'Vaihtop.',
+    selectPlayer:'Valitse pelaaja',cancel:'Peruuta',lineupNotes:'Kokoonpanon muistiinpanot',
+    lineupNotesPh:'Avauskokoonpano, vaihtopenkki, taktiset roolit...',
+    addEvent:'Lisää',playerStats:'Pelaajatilastot',
+    statP:'Pelaajat',statG:'Ottelut',statT:'Harjoitukset',colPlayer:'Pelaaja',colTeam:'Joukkue',colBirth:'Synt.',colAtt:'Osal.',
+    newPlayer:'Uusi pelaaja',editPlayer:'Muokkaa pelaajaa',firstName:'Etunimi',lastName:'Sukunimi',
+    shirtNum:'Paita #',position:'Pelipaikka',birthYear:'Syntymävuosi',team:'Joukkue',
+    notes:'Muistiinpanot',notesPh:'Erityistaidot, kehitysalueet, loukkaantumiset...',injured:'Loukkaantunut',
+    posUndef:'Ei määritelty',posGK:'MV – Maalivahti',posDEF:'PU – Puolustaja',posMID:'KE – Keskikenttä',posFWD:'HY – Hyökkääjä',
+    newEvent:'Uusi tapahtuma',editEvent:'Muokkaa tapahtumaa',opponent:'Nimi / Vastustaja',
+    oppPh:'esim. FC Turku tai Tiistai-harjoitus',type:'Tyyppi',
+    practice:'Harjoitus',game:'Ottelu',other:'Muu',
+    date:'Päivämäärä',starts:'Alkaa',ends:'Loppuu',location:'Paikka',locationPh:'Kenttä / Halli',
+    result:'Tulos (esim. 2-1)',eventNotesPh:'Harjoituksen sisältö, pelin kulku...',
+    teamsTitle:'Hallitse joukkueita',currentTeams:'Nykyiset joukkueet',newTeamPh:'Uusi joukkue, esim. Team C',
+    add:'Lisää',done:'Valmis',pickColor:'Valitse väri',remove:'Poista',
+    noPlayers:'Ei pelaajia vielä',noPlayersSub:'Lisää ensimmäinen pelaaja joukkueeseen!',
+    noPlayersTeam:'Ei pelaajia tässä joukkueessa',noPlayersTeamSub:'Muuta suodatusta tai lisää pelaajia.',
+    noEvents:'Ei tapahtumia',noEventsSub:'Lisää harjoituksia ja otteluita!',
+    noEventsAdd:'Lisää ensin harjoituksia tai otteluja.',noPlayersAdd:'Lisää ensin pelaajia.',
+    delPlayer:'Poista pelaaja ',delEvent:'Poistetaanko tapahtuma?',
+    inTeam:'Joukkueessa "',hasPlayers:'" on pelaajia. Poistetaanko?',noTeams:'Ei joukkueita.',
+    savedPlayer:'Pelaaja tallennettu ✓',savedEvent:'Tapahtuma tallennettu ✓',
+    savedLineup:'Kokoonpano tallennettu ✓',allMarked:'Kaikki merkitty paikalla ✓',
+    syncing:'Tallennetaan...',synced:'Synkronoitu',noConn:'Ei yhteyttä',local:'Paikallinen',
+    connecting:'Yhdistetään...',playersCount:'pelaajaa',
+    connectErr:'Ei yhteyttä Firebaseen. Tarkista internet-yhteys ja Firebase Rules.',
+    connectHint:'Firebase Console → Realtime Database → Rules → aseta ".read": true',
+    fileErr:'Firebase vaatii http-yhteyden. Avaa tiedosto GitHub Pagesin tai Live Serverin kautta.',
+    fileHint:'Käytä GitHub Pages tai VS Code Live Server.',
+    continueOffline:'Jatka ilman yhteyttä',
+  },
+  en:{months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    players:'Players',attendance:'Attendance',lineup:'Lineup',calendar:'Calendar',stats:'Stats',
+    addPlayer:'Add player',show:'Show:',all:'All',manageTeams:'Teams',
+    attEvent:'Event:',allPresent:'All present',attStats:'Attendance rates',attPct:'% attendance',
+    teamLabel:'Team',formation:'Formation:',clear:'Clear',save:'Save',subs:'Subs',
+    selectPlayer:'Select player',cancel:'Cancel',lineupNotes:'Lineup notes',
+    lineupNotesPh:'Starting lineup, bench, tactical roles...',
+    addEvent:'Add',playerStats:'Player stats',
+    statP:'Players',statG:'Games',statT:'Practices',colPlayer:'Player',colTeam:'Team',colBirth:'Born',colAtt:'Att.',
+    newPlayer:'New player',editPlayer:'Edit player',firstName:'First name',lastName:'Last name',
+    shirtNum:'Shirt #',position:'Position',birthYear:'Birth year',team:'Team',
+    notes:'Notes',notesPh:'Skills, development areas, injuries...',injured:'Injured',
+    posUndef:'Not defined',posGK:'GK – Goalkeeper',posDEF:'DEF – Defender',posMID:'MID – Midfielder',posFWD:'FWD – Forward',
+    newEvent:'New event',editEvent:'Edit event',opponent:'Name / Opponent',
+    oppPh:'e.g. FC United or Tuesday practice',type:'Type',
+    practice:'Practice',game:'Game',other:'Other',
+    date:'Date',starts:'Starts',ends:'Ends',location:'Location',locationPh:'Field / Hall',
+    result:'Result (e.g. 2-1)',eventNotesPh:'Practice content, game summary...',
+    teamsTitle:'Manage teams',currentTeams:'Current teams',newTeamPh:'New team, e.g. Team C',
+    add:'Add',done:'Done',pickColor:'Pick color',remove:'Remove',
+    noPlayers:'No players yet',noPlayersSub:'Add the first player to the team!',
+    noPlayersTeam:'No players in this team',noPlayersTeamSub:'Change filter or add players.',
+    noEvents:'No events',noEventsSub:'Add practices and games!',
+    noEventsAdd:'Add practices or games first.',noPlayersAdd:'Add players first.',
+    delPlayer:'Delete player ',delEvent:'Delete this event?',
+    inTeam:'Team "',hasPlayers:'" has players. Remove?',noTeams:'No teams.',
+    savedPlayer:'Player saved ✓',savedEvent:'Event saved ✓',
+    savedLineup:'Lineup saved ✓',allMarked:'All marked as present ✓',
+    syncing:'Saving...',synced:'Synced',noConn:'No connection',local:'Local',
+    connecting:'Connecting...',playersCount:'players',
+    connectErr:'Cannot connect to Firebase. Check internet and Firebase Rules.',
+    connectHint:'Firebase Console → Realtime Database → Rules → set ".read": true',
+    fileErr:'Firebase requires http. Open via GitHub Pages or Live Server.',
+    fileHint:'Use GitHub Pages or VS Code Live Server.',
+    continueOffline:'Continue without connection',
+  }
+};
+let LANG=localStorage.getItem('fc_lang')||'fi';
+function T(k){return (TR[LANG]||TR.fi)[k]||k;}
+function toggleLang(){LANG=LANG==='fi'?'en':'fi';localStorage.setItem('fc_lang',LANG);applyLang();renderAll();}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const FORMATIONS={'11v11':['4-4-2','4-3-3','3-5-2','4-2-3-1','5-3-2','3-4-3'],'8v8':['2-3-2','3-2-2','2-4-1','3-3-1','1-3-3'],'5v5':['1-2-1','2-1-1','1-1-2','2-2']};
+const FP={'4-4-2':[[.5],[.2,.4,.6,.8],[.2,.4,.6,.8],[.3,.7]],'4-3-3':[[.5],[.2,.4,.6,.8],[.3,.5,.7],[.2,.5,.8]],'3-5-2':[[.5],[.25,.5,.75],[.15,.3,.5,.7,.85],[.35,.65]],'4-2-3-1':[[.5],[.2,.4,.6,.8],[.35,.65],[.2,.5,.8],[.5]],'5-3-2':[[.5],[.15,.3,.5,.7,.85],[.3,.5,.7],[.35,.65]],'3-4-3':[[.5],[.25,.5,.75],[.2,.4,.6,.8],[.2,.5,.8]],'2-3-2':[[.5],[.3,.7],[.2,.5,.8],[.3,.7]],'3-2-2':[[.5],[.25,.5,.75],[.35,.65],[.3,.7]],'2-4-1':[[.5],[.3,.7],[.15,.38,.62,.85],[.5]],'3-3-1':[[.5],[.25,.5,.75],[.25,.5,.75],[.5]],'1-3-3':[[.5],[.5],[.25,.5,.75],[.25,.5,.75]],'1-2-1':[[.5],[.5],[.35,.65],[.5]],'2-1-1':[[.5],[.3,.7],[.5],[.5]],'1-1-2':[[.5],[.5],[.5],[.3,.7]],'2-2':[[.5],[.3,.7],[.3,.7]]};
+const PS=[{fill:'#fff3cd',stroke:'#c49a32',text:'#6b5200',label:'MV'},{fill:'#d1f0e0',stroke:'#1a5c2e',text:'#1a5c2e',label:'PU'},{fill:'#d4edff',stroke:'#185fa5',text:'#0c3d6b',label:'KE'},{fill:'#fde8e8',stroke:'#8c1a1a',text:'#8c1a1a',label:'HY'}];
+const TEAM_COLORS=['#1a5c8c','#8c1a1a','#1a5c2e','#6b1a8c','#c47a1a','#1a8c7a','#8c4d1a','#2e4a8c','#8c1a5c','#3d8c1a','#1a3a8c','#8c6b1a','#1a6b8c','#8c1a3d','#4a1a8c','#1a8c4a','#8c2e1a','#1a5c6b','#6b8c1a','#8c1a6b','#555','#2c2c2c','#8c7a1a','#1a8c8c'];
+const ROOT='fc_manager';
+let S={players:[],events:[],attendance:{},teams:[{name:'Team A',color:'#1a5c8c'},{name:'Team B',color:'#8c1a1a'}],playerFilter:'kaikki',lineup:{mode:'11v11',team:'Team A',slots:{},formations:{},notes:{},subs:Array(7).fill(null)}};
+let editP=null,editE=null,activeSlot=null,saveTimeout=null;
+let _db=null,_fbRef=null,_fbOnValue=null,_fbSet=null,_fbReady=false;
+let _colorPickerOpen=undefined;
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function ini(p){return((p.first||'?')[0]+(p.last||'')[0]||'').toUpperCase();}
+function tn(t){return typeof t==='string'?t:(t&&t.name?t.name:'');}
+function tc(t){return typeof t==='string'?'#1a5c8c':(t&&t.color?t.color:'#1a5c8c');}
+function tbg(t){return typeof t==='string'?'#e8f0fe':(t&&t.color?(t.color+'22'):'#e8f0fe');}
+function teamBadge(pt){if(!pt)return'';const t=S.teams.find(x=>tn(x)===pt)||pt;return'<span class="team-badge" style="background:'+tbg(t)+';color:'+tc(t)+';">'+pt+'</span>';}
+function teamBadgeInline(pt){if(!pt)return'';const t=S.teams.find(x=>tn(x)===pt)||pt;return' <span class="team-badge" style="background:'+tbg(t)+';color:'+tc(t)+';">'+pt+'</span>';}
+function lk(){return S.lineup.team+'__'+S.lineup.mode;}
+function getSlots(){return S.lineup.slots[lk()]||{};}
+function setSlots(v){S.lineup.slots[lk()]=v;}
+function getForm(){return S.lineup.formations[lk()]||FORMATIONS[S.lineup.mode][0];}
+function setForm(v){S.lineup.formations[lk()]=v;}
+function getLNotes(){return S.lineup.notes[lk()]||'';}
+function setLNotes(v){S.lineup.notes[lk()]=v;}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function setSyncState(state,label){const d=document.getElementById('syncDot');const l=document.getElementById('syncLabel');if(d)d.className='sync-dot '+state;if(l)l.textContent=label;}
+
+// ── SAVE / LOAD ───────────────────────────────────────────────────────────────
+function save(immediate){
+  if(saveTimeout)clearTimeout(saveTimeout);
+  const doSave=()=>{
+    const data={...S,teamName:document.getElementById('teamNameInput').value};
+    // Always save to localStorage
+    try{localStorage.setItem('fc_manager_local',JSON.stringify(data));}catch(e){}
+    // Also sync to Firebase if available
+    if(_fbReady&&_db){
+      setSyncState('syncing',T('syncing'));
+      _fbSet(_fbRef(_db,ROOT),data)
+        .then(()=>setSyncState('synced',T('synced')))
+        .catch(()=>setSyncState('error',T('noConn')));
+    } else {
+      setSyncState('synced',T('local'));
+    }
+  };
+  if(immediate)doSave();else saveTimeout=setTimeout(doSave,600);
+}
+function loadFromLocal(){
+  try{
+    const raw=localStorage.getItem('fc_manager_local');
+    if(!raw)return false;
+    const d=JSON.parse(raw);
+    if(d.players)S.players=d.players;
+    if(d.events)S.events=d.events;
+    if(d.attendance)S.attendance=d.attendance;
+    if(d.teams)S.teams=d.teams.map(t=>typeof t==='string'?{name:t,color:'#1a5c8c'}:t);
+    if(d.playerFilter)S.playerFilter=d.playerFilter;
+    if(d.lineup)S.lineup=Object.assign({mode:'11v11',team:S.teams[0]?tn(S.teams[0]):'Team A',slots:{},formations:{},notes:{},subs:Array(7).fill(null)},d.lineup);
+    if(!S.lineup.subs||!Array.isArray(S.lineup.subs))S.lineup.subs=Array(7).fill(null);
+    if(d.teamName){const inp=document.getElementById('teamNameInput');if(inp)inp.value=d.teamName;}
+    return true;
+  }catch(e){return false;}
+}
+function mergeFirebaseData(d){
+  if(d.players)S.players=d.players;
+  if(d.events)S.events=d.events;
+  if(d.attendance)S.attendance=d.attendance;
+  if(d.teams)S.teams=d.teams.map(t=>typeof t==='string'?{name:t,color:'#1a5c8c'}:t);
+  if(d.playerFilter)S.playerFilter=d.playerFilter;
+  if(d.lineup){S.lineup=Object.assign({mode:'11v11',team:S.teams[0]?tn(S.teams[0]):'Team A',slots:{},formations:{},notes:{},subs:Array(7).fill(null)},d.lineup);if(!S.lineup.subs||!Array.isArray(S.lineup.subs))S.lineup.subs=Array(7).fill(null);}
+  if(d.teamName){const inp=document.getElementById('teamNameInput');if(inp&&document.activeElement!==inp)inp.value=d.teamName;}
+}
+
+// ── FIREBASE (loaded dynamically) ────────────────────────────────────────────
+async function initFirebase(){
+  try{
+    const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const {getDatabase,ref,onValue,set}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+    const firebaseConfig={apiKey:"AIzaSyBtk7ZmEXuPoJhcjnDFFs7YP2NyZxJyok8",authDomain:"vita-d31e0.firebaseapp.com",projectId:"vita-d31e0",storageBucket:"vita-d31e0.firebasestorage.app",messagingSenderId:"530662738772",appId:"1:530662738772:web:3232835a46623e45fe96c1",databaseURL:"https://vita-d31e0-default-rtdb.europe-west1.firebasedatabase.app"};
+    const app=initializeApp(firebaseConfig);
+    _db=getDatabase(app);_fbRef=ref;_fbOnValue=onValue;_fbSet=set;_fbReady=true;
+    // Listen for real-time updates
+    _fbOnValue(_fbRef(_db,ROOT),(snap)=>{
+      window._fbConnected=true;
+      const data=snap.val();
+      if(data)mergeFirebaseData(data);
+      setSyncState('synced',T('synced'));
+      dismissLoading();
+      renderAll();
+    },(err)=>{
+      setSyncState('error',T('noConn'));
+      showLoadingError(T('connectErr'),T('connectHint'));
+    });
+  }catch(e){
+    console.warn('Firebase failed:',e.message);
+    showLoadingError(
+      location.protocol==='file:'?T('fileErr'):T('connectErr'),
+      location.protocol==='file:'?T('fileHint'):T('connectHint')
+    );
+  }
+}
+
+// ── LOADING SCREEN ────────────────────────────────────────────────────────────
+let _loadTimer=null;
+function showLoadingError(msg,hint){
+  document.getElementById('loadingSpinner').style.display='none';
+  document.getElementById('loadingMsg').style.display='none';
+  document.getElementById('loadingErrorMsg').textContent=msg;
+  document.getElementById('loadingErrorHint').textContent=hint||'';
+  document.getElementById('loadingError').style.display='block';
+  document.getElementById('dismissBtn').textContent=T('continueOffline');
+  clearTimeout(_loadTimer);
+}
+function dismissLoading(){
+  clearTimeout(_loadTimer);
+  const ls=document.getElementById('loadingScreen');
+  if(ls)ls.classList.add('hidden');
+}
+
+// ── APPLY LANGUAGE ────────────────────────────────────────────────────────────
+function applyLang(){
+  const lb=document.getElementById('langBtn');if(lb)lb.textContent=LANG==='fi'?'🇬🇧 EN':'🇫🇮 FI';
+  // Update nav button text spans
+  const navMap={navPlayers:'players',navAttendance:'attendance',navLineup:'lineup',navEvents:'calendar',navStats:'stats'};
+  Object.entries(navMap).forEach(([id,k])=>{const btn=document.getElementById(id);if(btn){const sp=btn.querySelector('span');if(sp)sp.textContent=T(k);}});
+  const idMap={titlePlayers:'players',titleAttendance:'attendance',titleLineup:'lineup',titleCalendar:'calendar',titleStats:'stats',btnAddPlayer:'addPlayer',labelShow:'show',btnAllPresent:'allPresent',labelAttStats:'attStats',labelTeam:'teamLabel',labelFormation:'formation',btnClear:'clear',btnSaveLineup:'save',labelSubs:'subs',labelSelectPlayer:'selectPlayer',labelLineupNotes:'lineupNotes',btnAddEvent:'addEvent',labelPlayerStats:'playerStats',statLabelP:'statP',statLabelG:'statG',statLabelT:'statT',teamsModalTitle:'teamsTitle',labelCurrentTeams:'currentTeams',btnAdd:'add',btnDone:'done',btnCancel:'cancel',btnCancelP:'cancel',btnCancelE:'cancel',btnSaveP:'save',btnSaveE:'save',playerCountLabel:'playersCount',labelEvent:'attEvent'};
+  Object.entries(idMap).forEach(([id,k])=>{const el=document.getElementById(id);if(el)el.textContent=T(k);});
+  const lnEl=document.getElementById('lineupNotes');if(lnEl)lnEl.placeholder=T('lineupNotesPh');
+  const ntEl=document.getElementById('newTeamInput');if(ntEl)ntEl.placeholder=T('newTeamPh');
+  const pNotesEl=document.getElementById('pNotes');if(pNotesEl)pNotesEl.placeholder=T('notesPh');
+  const eNameEl=document.getElementById('eName');if(eNameEl)eNameEl.placeholder=T('oppPh');
+  const eLocEl=document.getElementById('eLocation');if(eLocEl)eLocEl.placeholder=T('locationPh');
+  const eNotesEl=document.getElementById('eNotes');if(eNotesEl)eNotesEl.placeholder=T('eventNotesPh');
+  // Labels with for attribute
+  const forMap={pFirst:'firstName',pLast:'lastName',pNum:'shirtNum',pPos:'position',pYear:'birthYear',pTeam:'team',pNotes:'notes',eType:'type',eDate:'date',eTime:'starts',eTimeEnd:'ends',eLocation:'location',eResult:'result',eNotes:'notes'};
+  Object.entries(forMap).forEach(([id,k])=>{const l=document.querySelector('label[for="'+id+'"]');if(l)l.textContent=T(k);});
+  const pInjLbl=document.querySelector('label[for="pInjured"]');if(pInjLbl)pInjLbl.textContent=T('injured');
+  // Position options
+  const posMap={EI:'posUndef',MV:'posGK',PU:'posDEF',KE:'posMID',HY:'posFWD'};
+  const posEl=document.getElementById('pPos');if(posEl)Array.from(posEl.options).forEach(o=>{if(posMap[o.value])o.text=T(posMap[o.value]);});
+  // Event type options
+  const typeEl=document.getElementById('eType');if(typeEl){typeEl.options[0].text=T('practice');typeEl.options[1].text=T('game');typeEl.options[2].text=T('other');}
+}
+
+// ── PAGE NAVIGATION ───────────────────────────────────────────────────────────
+function switchPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');btn.setAttribute('aria-current','page');
+  window.scrollTo(0,0);
+  if(id==='attendance'){populateAttEventSelect();renderAttendance();renderAttStats();}
+  if(id==='lineup'){renderLineupTeamTabs();renderLineupField();}
+  if(id==='stats')renderStats();
+  if(id==='events')renderEvents();
+  if(id==='players'){renderPlayerFilterTabs();renderPlayers();}
+}
+function renderAll(){
+  renderPlayerFilterTabs();renderPlayers();renderLineupTeamTabs();
+  populateLineupFormations();renderLineupField();renderEvents();
+  populateAttEventSelect();
+  document.getElementById('playerCount').textContent=S.players.length;
+}
+
+// ── PLAYERS ───────────────────────────────────────────────────────────────────
+function renderPlayerFilterTabs(){
+  const wrap=document.getElementById('playerFilterTabs');if(!wrap)return;
+  wrap.innerHTML=['kaikki',...S.teams].map(t=>{
+    const tname=t==='kaikki'?'kaikki':tn(t);
+    const tcolor=t==='kaikki'?null:tc(t);
+    const isActive=S.playerFilter===tname;
+    const label=t==='kaikki'?T('all'):tn(t);
+    const style=isActive&&tcolor?'background:'+tcolor+';border-color:'+tcolor+';color:white':'';
+    return'<button class="team-tab '+(isActive?'active':'')+'" onclick="setPlayerFilter(\''+tname+'\')" style="'+style+'">'+label+'</button>';
+  }).join('')+'<button class="btn-ghost btn-sm" onclick="openTeamsModal()" style="margin-left:6px;"><i class="ti ti-settings"></i> '+T('manageTeams')+'</button>';
+}
+function setPlayerFilter(t){S.playerFilter=t;renderPlayerFilterTabs();renderPlayers();save();}
+function renderPlayers(){
+  const g=document.getElementById('playerGrid');if(!g)return;
+  document.getElementById('playerCount').textContent=S.players.length;
+  const filtered=S.playerFilter==='kaikki'?S.players:S.players.filter(p=>p.team===S.playerFilter);
+  if(!filtered.length){
+    const msg=S.players.length?T('noPlayersTeam'):T('noPlayers');
+    const sub=S.players.length?T('noPlayersTeamSub'):T('noPlayersSub');
+    g.innerHTML='<div class="empty-state" style="grid-column:1/-1"><i class="ti ti-users"></i><p style="font-weight:600;font-size:15px;margin-bottom:5px">'+msg+'</p><p style="font-size:13px">'+sub+'</p></div>';
+    return;
+  }
+  g.innerHTML=filtered.map(p=>{
+    const i=S.players.indexOf(p);
+    return'<div class="player-card">'+(p.injured?'<div class="inj-dot"></div>':'')+'<div class="p-avatar">'+ini(p)+'</div><div class="p-info"><div class="p-name">'+p.first+' '+p.last+'</div><div class="p-meta">'+(p.year?'<span>s. '+p.year+'</span>':'')+(p.pos!=='EI'?'<span class="pos-badge pos-'+p.pos+'">'+p.pos+'</span>':'')+(p.team?teamBadge(p.team):'')+'</div><div class="p-actions"><button class="btn-ghost" onclick="openPlayerModal('+i+')" style="font-size:11px;padding:4px 10px;"><i class="ti ti-edit"></i></button><button class="btn-danger" onclick="delPlayer('+i+')" style="font-size:11px;padding:4px 10px;"><i class="ti ti-trash"></i></button></div></div><div class="p-num">#'+(p.number||'–')+'</div></div>';
+  }).join('');
+}
+function populateTeamSelect(selId,val){
+  document.getElementById(selId).innerHTML='<option value="">'+T('noTeams').replace('.','')+' –</option>'+S.teams.map(t=>'<option value="'+tn(t)+'"'+(tn(t)===val?' selected':'')+'>'+tn(t)+'</option>').join('');
+  if(val)document.getElementById(selId).value=val;
+}
+function openPlayerModal(i){
+  editP=i!=null?i:null;
+  document.getElementById('pmTitle').textContent=i!=null?T('editPlayer'):T('newPlayer');
+  if(i!=null){const p=S.players[i];document.getElementById('pFirst').value=p.first;document.getElementById('pLast').value=p.last;document.getElementById('pNum').value=p.number||'';document.getElementById('pPos').value=p.pos||'EI';document.getElementById('pYear').value=p.year||'';document.getElementById('pNotes').value=p.notes||'';document.getElementById('pInjured').checked=!!p.injured;populateTeamSelect('pTeam',p.team||'');}
+  else{['pFirst','pLast','pNum','pYear','pNotes'].forEach(x=>document.getElementById(x).value='');document.getElementById('pPos').value='EI';document.getElementById('pInjured').checked=false;populateTeamSelect('pTeam',S.playerFilter!=='kaikki'?S.playerFilter:'');}
+  document.getElementById('playerModal').classList.add('open');
+}
+function closePlayerModal(){document.getElementById('playerModal').classList.remove('open');}
+function savePlayer(){
+  const p={first:document.getElementById('pFirst').value.trim()||'Pelaaja',last:document.getElementById('pLast').value.trim(),number:document.getElementById('pNum').value,pos:document.getElementById('pPos').value,year:document.getElementById('pYear').value,team:document.getElementById('pTeam').value,notes:document.getElementById('pNotes').value.trim(),injured:document.getElementById('pInjured').checked};
+  if(editP!=null)S.players[editP]=p;else S.players.push(p);
+  closePlayerModal();renderPlayers();renderPlayerFilterTabs();populateAttEventSelect();save(true);showToast(T('savedPlayer'));
+}
+function delPlayer(i){if(confirm(T('delPlayer')+S.players[i].first+'?')){S.players.splice(i,1);renderPlayers();save(true);}}
+
+// ── TEAMS ─────────────────────────────────────────────────────────────────────
+function openTeamsModal(){renderTeamChips();document.getElementById('teamsModal').classList.add('open');}
+function closeTeamsModal(){document.getElementById('teamsModal').classList.remove('open');renderPlayerFilterTabs();renderLineupTeamTabs();renderPlayers();save(true);}
+function renderTeamChips(){
+  const wrap=document.getElementById('teamChipList');if(!wrap)return;
+  const isOpen=_colorPickerOpen;
+  wrap.innerHTML=S.teams.map((t,i)=>{
+    const tname=tn(t),tcolor=tc(t);
+    const swatches=TEAM_COLORS.map(c=>'<div class="color-swatch '+(c===tcolor?'selected':'')+'" style="background:'+c+';" onclick="updateTeamColor('+i+',\''+c+'\')"></div>').join('');
+    return'<div style="margin-bottom:8px;"><div class="team-chip" style="border-color:'+tcolor+';gap:6px;"><div style="width:16px;height:16px;border-radius:4px;background:'+tcolor+';flex-shrink:0;"></div><span style="font-weight:600;flex:1;">'+tname+'</span><button onclick="toggleColorPicker('+i+')" style="background:'+tcolor+'22;border:1px solid '+tcolor+';color:'+tcolor+';border-radius:5px;padding:2px 8px;cursor:pointer;font-size:12px;font-weight:600;">🎨 '+T('pickColor')+'</button><button onclick="removeTeam('+i+')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:0 2px;">✕</button></div>'+(isOpen===i?'<div class="color-picker-panel"><div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;">'+T('pickColor')+'</div><div class="color-swatches">'+swatches+'</div></div>':'')+'</div>';
+  }).join('');
+}
+function toggleColorPicker(i){_colorPickerOpen=(_colorPickerOpen===i?undefined:i);renderTeamChips();}
+function updateTeamColor(i,color){
+  if(typeof S.teams[i]==='string')S.teams[i]={name:S.teams[i],color};else S.teams[i]={...S.teams[i],color};
+  _colorPickerOpen=undefined;
+  renderTeamChips();renderPlayerFilterTabs();renderPlayers();save(true);
+}
+function addTeam(){
+  const inp=document.getElementById('newTeamInput');const val=inp.value.trim();
+  if(!val||S.teams.some(t=>tn(t)===val))return;
+  const usedColors=S.teams.map(t=>tc(t));
+  const newColor=TEAM_COLORS.find(c=>!usedColors.includes(c))||'#1a5c8c';
+  S.teams.push({name:val,color:newColor});inp.value='';renderTeamChips();
+}
+function removeTeam(i){
+  const name=tn(S.teams[i]);
+  if(S.players.some(p=>p.team===name)&&!confirm(T('inTeam')+'"'+name+'"'+T('hasPlayers')))return;
+  S.players.forEach(p=>{if(p.team===name)p.team='';});
+  S.teams.splice(i,1);
+  if(S.lineup.team===name)S.lineup.team=S.teams.length?tn(S.teams[0]):'';
+  if(S.playerFilter===name)S.playerFilter='kaikki';
+  renderTeamChips();
+}
+
+// ── LINEUP ────────────────────────────────────────────────────────────────────
+function renderLineupTeamTabs(){
+  const wrap=document.getElementById('lineupTeamTabs');if(!wrap)return;
+  if(!S.teams.length){wrap.innerHTML='<span style="font-size:13px;color:var(--text-muted);">'+T('noTeams')+'</span>';return;}
+  if(!S.teams.find(t=>tn(t)===S.lineup.team))S.lineup.team=tn(S.teams[0]);
+  wrap.innerHTML=S.teams.map(t=>{
+    const tname=tn(t),tcolor=tc(t),isActive=S.lineup.team===tname;
+    return'<button class="team-tab '+(isActive?'active':'')+'" onclick="switchLineupTeam(\''+tname+'\')" style="'+(isActive?'background:'+tcolor+';border-color:'+tcolor+';color:white':'')+'">'+tname+'</button>';
+  }).join('');
+}
+function switchLineupTeam(t){S.lineup.team=t;activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';renderLineupTeamTabs();populateLineupFormations();document.getElementById('lineupNotes').value=getLNotes();renderLineupField();}
+function switchLineupMode(mode,btn){S.lineup.mode=mode;document.querySelectorAll('#page-lineup .tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';populateLineupFormations();document.getElementById('lineupNotes').value=getLNotes();renderLineupField();}
+function populateLineupFormations(){
+  const sel=document.getElementById('lineupFormation');if(!sel)return;
+  const cur=getForm();
+  sel.innerHTML=FORMATIONS[S.lineup.mode].map(f=>'<option value="'+f+'"'+(f===cur?' selected':'')+'>'+f+'</option>').join('');
+  sel.value=FORMATIONS[S.lineup.mode].includes(cur)?cur:FORMATIONS[S.lineup.mode][0];
+}
+function onLineupFormationChange(){setForm(document.getElementById('lineupFormation').value);renderLineupField();}
+function drawField(W,H){return'<rect width="'+W+'" height="'+H+'" rx="8" fill="#2d7a3a"/><rect x="12" y="12" width="'+(W-24)+'" height="'+(H-24)+'" rx="4" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><line x1="12" y1="'+(H/2)+'" x2="'+(W-12)+'" y2="'+(H/2)+'" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><circle cx="'+(W/2)+'" cy="'+(H/2)+'" r="42" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><circle cx="'+(W/2)+'" cy="'+(H/2)+'" r="3" fill="rgba(255,255,255,0.55)"/><rect x="'+(W/2-52)+'" y="12" width="104" height="62" rx="2" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><rect x="'+(W/2-52)+'" y="'+(H-74)+'" width="104" height="62" rx="2" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><rect x="'+(W/2-22)+'" y="12" width="44" height="25" rx="2" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><rect x="'+(W/2-22)+'" y="'+(H-37)+'" width="44" height="25" rx="2" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>';}
+function renderLineupField(){
+  const f=getForm();const rows=FP[f]||FP['4-4-2'];const W=340,H=500,rc=rows.length;
+  const rowYs=rows.map((_,i)=>(H-55)-(i*(H-105)/(rc-1)));
+  const slots=getSlots();let svg='';
+  rows.forEach((xs,ri)=>{const y=rowYs[ri];const col=PS[Math.min(ri,PS.length-1)];xs.forEach(xF=>{
+    const x=xF*W,id='s_'+ri+'_'+xF.toFixed(2),asgn=slots[id];
+    const p=asgn!=null?S.players[asgn]:null,isActive=activeSlot===id;
+    const numLabel=p&&S.players[asgn]&&S.players[asgn].number?S.players[asgn].number:'';
+    const slotContent=p?(numLabel?'<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="14" font-weight="900" fill="'+col.text+'" font-family="Barlow Condensed,sans-serif">'+numLabel+'</text>':'<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="11" font-weight="900" fill="'+col.text+'" font-family="Barlow Condensed,sans-serif">'+ini(p)+'</text>'):'<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="11" font-weight="900" fill="rgba(255,255,255,0.7)" font-family="Barlow Condensed,sans-serif">?</text>';
+    svg+='<g onclick="clickSlot(\''+id+'\')" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="20" fill="'+(p?col.fill:isActive?'rgba(232,184,75,0.3)':'rgba(255,255,255,0.15)')+'" stroke="'+(p?col.stroke:isActive?'#e8b84b':'rgba(255,255,255,0.5)')+'" stroke-width="'+(isActive?3:2)+'"/>'+slotContent+'</g>';
+  });});
+  const el=document.getElementById('lineupSvg');if(el)el.innerHTML=drawField(W,H)+svg;
+  renderSubs();
+}
+function renderSubs(){
+  const el=document.getElementById('subsList');if(!el)return;
+  if(!S.lineup.subs||!Array.isArray(S.lineup.subs))S.lineup.subs=Array(7).fill(null);
+  el.innerHTML=S.lineup.subs.map((pi,si)=>{
+    const p=pi!=null?S.players[pi]:null;
+    const isActive=activeSlot==='sub_'+si;
+    const bg=isActive?'rgba(255,255,255,0.35)':p?'rgba(255,255,255,0.9)':'rgba(255,255,255,0.15)';
+    const border=isActive?'white':p?'white':'rgba(255,255,255,0.35)';
+    const numDisp=p?(p.number||ini(p)):'';
+    return'<div onclick="clickSubSlot('+si+')" style="cursor:pointer;background:'+bg+';border:1.5px solid '+border+';border-radius:8px;padding:5px 4px;text-align:center;min-height:40px;display:flex;align-items:center;justify-content:center;">'+(p?'<div style="font-family:\'Barlow Condensed\',sans-serif;font-weight:900;font-size:'+(p.number?'15':'11')+'px;color:var(--orange);">'+numDisp+'</div>':'<div style="font-size:16px;color:rgba(255,255,255,0.5);">+</div>')+'</div>';
+  }).join('');
+}
+function clickSlot(slotId){
+  activeSlot=slotId;renderLineupField();
+  const slots=getSlots();const cur=slots[slotId];const inLineup=Object.values(slots);
+  document.getElementById('playerSelectPanel').style.display='block';
+  const show=S.players.filter(p=>!S.lineup.team||p.team===S.lineup.team||!p.team);
+  const list=show.length?show:S.players;
+  const grid=document.getElementById('psGrid');
+  if(!list.length){grid.innerHTML='<span style="font-size:13px;color:var(--text-muted);">'+T('noPlayersAdd')+'</span>';return;}
+  grid.innerHTML=(cur!=null?'<div class="ps-chip" onclick="assignPlayer(\''+slotId+'\',null)" style="background:#fde8e8;color:#8c1a1a;border-color:#c0392b;">'+T('remove')+'</div>':'')
+    +list.map(p=>{const i=S.players.indexOf(p);const isIn=inLineup.includes(i)&&cur!==i;return'<div class="ps-chip '+(cur===i?'selected':isIn?'in-lineup':'')+'" onclick="assignPlayer(\''+slotId+'\','+i+')">#'+(p.number||'–')+' '+p.first+' '+p.last+(p.pos!=='EI'?' <span class="pos-badge pos-'+p.pos+'">'+p.pos+'</span>':'')+'</div>';}).join('');
+}
+function clickSubSlot(si){
+  activeSlot='sub_'+si;renderSubs();renderLineupField();
+  const slots=getSlots();const inLineup=Object.values(slots);
+  const curSubs=S.lineup.subs||Array(7).fill(null);const cur=curSubs[si];
+  document.getElementById('playerSelectPanel').style.display='block';
+  const show=S.players.filter(p=>!S.lineup.team||p.team===S.lineup.team||!p.team);
+  const list=show.length?show:S.players;
+  const grid=document.getElementById('psGrid');
+  if(!list.length){grid.innerHTML='<span style="font-size:13px;color:var(--text-muted);">'+T('noPlayersAdd')+'</span>';return;}
+  const inSubsOther=curSubs.filter((_,i)=>i!==si);
+  grid.innerHTML=(cur!=null?'<div class="ps-chip" onclick="assignSub('+si+',null)" style="background:#fde8e8;color:#8c1a1a;border-color:#c0392b;">'+T('remove')+'</div>':'')
+    +list.map(p=>{const i=S.players.indexOf(p);const isIn=inLineup.includes(i)||inSubsOther.includes(i);return'<div class="ps-chip '+(cur===i?'selected':isIn?'in-lineup':'')+'" onclick="assignSub('+si+','+i+')">#'+(p.number||'–')+' '+p.first+' '+p.last+(p.pos!=='EI'?' <span class="pos-badge pos-'+p.pos+'">'+p.pos+'</span>':'')+'</div>';}).join('');
+}
+function assignPlayer(slotId,pi){const slots=getSlots();if(pi===null)delete slots[slotId];else slots[slotId]=pi;setSlots(slots);activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';renderLineupField();save();}
+function assignSub(si,pi){if(!S.lineup.subs)S.lineup.subs=Array(7).fill(null);S.lineup.subs[si]=pi;activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';renderSubs();renderLineupField();save();}
+function cancelSlotSelect(){activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';renderLineupField();}
+function clearLineup(){setSlots({});S.lineup.subs=Array(7).fill(null);activeSlot=null;document.getElementById('playerSelectPanel').style.display='none';renderLineupField();save();}
+function saveLineupNotes(){setLNotes(document.getElementById('lineupNotes').value);save(true);showToast(T('savedLineup'));}
+
+// ── ATTENDANCE ────────────────────────────────────────────────────────────────
+function populateAttEventSelect(){
+  const sel=document.getElementById('attEventSelect');if(!sel)return;
+  const evs=S.events.filter(e=>e.type==='harjoitus'||e.type==='ottelu'||e.type==='Practice'||e.type==='Game');
+  sel.innerHTML=evs.length?evs.map(e=>'<option value="'+S.events.indexOf(e)+'">'+e.name+' ('+(e.date||'–')+')</option>'):'<option value="">– '+T('noEventsAdd')+' –</option>';
+}
+function renderAttendance(){
+  const evIdx=document.getElementById('attEventSelect').value;const list=document.getElementById('attList');if(!list)return;
+  if(!S.events.length||evIdx===''){list.innerHTML='<div class="empty-state"><i class="ti ti-calendar"></i><p style="font-size:13px">'+T('noEventsAdd')+'</p></div>';return;}
+  if(!S.players.length){list.innerHTML='<div class="empty-state"><i class="ti ti-users"></i><p style="font-size:13px">'+T('noPlayersAdd')+'</p></div>';return;}
+  if(!S.attendance[evIdx])S.attendance[evIdx]={};
+  list.innerHTML=S.players.map((p,pi)=>{const st=S.attendance[evIdx][pi];const pct=calcAttPct(pi);
+    return'<div class="att-row"><div class="att-avatar">'+ini(p)+'</div><div class="att-info"><div class="att-name">'+p.first+' '+p.last+(p.pos!=='EI'?' <span class="pos-badge pos-'+p.pos+'" style="margin-left:4px;">'+p.pos+'</span>':'')+(p.team?teamBadgeInline(p.team):'')+'</div><div class="att-bar-wrap"><div class="att-bar" style="width:'+pct+'%"></div></div><div class="att-pct">'+pct+'% '+T('attPct').replace('% ','')+'</div></div><div class="att-toggle"><button class="att-btn '+(st==='present'?'present':'')+'" onclick="markAtt(\''+evIdx+'\','+pi+',\'present\')">✓</button><button class="att-btn '+(st==='absent'?'absent':'')+'" onclick="markAtt(\''+evIdx+'\','+pi+',\'absent\')">✗</button></div></div>';
+  }).join('');
+}
+function calcAttPct(pi){let t=0,p=0;Object.values(S.attendance).forEach(ev=>{if(ev[pi]){t++;if(ev[pi]==='present')p++;}});return t?Math.round(p/t*100):0;}
+function markAtt(evIdx,pi,val){if(!S.attendance[evIdx])S.attendance[evIdx]={};if(S.attendance[evIdx][pi]===val)delete S.attendance[evIdx][pi];else S.attendance[evIdx][pi]=val;renderAttendance();renderAttStats();save();}
+function markAllPresent(){
+  const evIdx=document.getElementById('attEventSelect').value;if(evIdx==='')return;
+  if(!S.attendance[evIdx])S.attendance[evIdx]={};
+  S.players.forEach((_,pi)=>S.attendance[evIdx][pi]='present');
+  renderAttendance();renderAttStats();save(true);showToast(T('allMarked'));
+}
+function renderAttStats(){
+  const el=document.getElementById('attStats');if(!el)return;
+  if(!S.players.length){el.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+T('noPlayersAdd')+'</p>';return;}
+  const rows=S.players.map((p,pi)=>({p,pi,pct:calcAttPct(pi)})).sort((a,b)=>b.pct-a.pct);
+  el.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;"><thead><tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px 0;color:var(--text-muted);font-weight:600;">'+T('colPlayer')+'</th><th style="text-align:right;padding:6px 0;color:var(--text-muted);font-weight:600;width:55px;">%</th><th style="padding:6px 0 6px 12px;width:110px;"></th></tr></thead><tbody>'+rows.map(r=>'<tr style="border-bottom:1px solid var(--border);"><td style="padding:7px 0;font-weight:500;">'+r.p.first+' '+r.p.last+(r.p.team?teamBadgeInline(r.p.team):'')+'</td><td style="padding:7px 0;text-align:right;font-family:\'Barlow Condensed\',sans-serif;font-weight:700;font-size:15px;color:'+(r.pct>=75?'var(--green)':r.pct>=50?'#8a6800':'var(--danger)')+';">'+r.pct+'%</td><td style="padding:7px 0 7px 12px;"><div style="height:6px;background:#e8f5ed;border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+r.pct+'%;background:'+(r.pct>=75?'var(--green)':r.pct>=50?'#e8b84b':'var(--danger)')+';border-radius:3px;"></div></div></td></tr>').join('')+'</tbody></table>';
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+function renderEvents(){
+  const list=document.getElementById('eventList');if(!list)return;
+  if(!S.events.length){list.innerHTML='<div class="empty-state"><i class="ti ti-calendar"></i><p style="font-weight:600;font-size:14px;margin-bottom:4px">'+T('noEvents')+'</p><p style="font-size:13px">'+T('noEventsSub')+'</p></div>';return;}
+  const months=T('months');
+  const sorted=[...S.events].map((e,i)=>({...e,idx:i})).sort((a,b)=>{if(!a.date)return 1;if(!b.date)return -1;return new Date(a.date)-new Date(b.date);});
+  list.innerHTML=sorted.map(e=>{
+    const d=e.date?new Date(e.date+'T00:00:00'):null;
+    const timeStr=e.time?(e.timeEnd?e.time+'–'+e.timeEnd:e.time):'';
+    return'<div class="event-item"><div class="ev-date"><div class="ev-day">'+(d?d.getDate():'–')+'</div><div class="ev-mon">'+(d?months[d.getMonth()]:'')+'</div></div><div class="ev-details"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;"><span class="ev-badge type-'+e.type+'">'+e.type+'</span><span class="ev-name">'+e.name+'</span></div><div class="ev-meta">'+(timeStr?'🕐 '+timeStr+(e.location?' · ':''):'')+(e.location?'📍 '+e.location:'')+'</div>'+(e.notes?'<div style="font-size:12px;color:var(--text-muted);margin-top:3px;font-style:italic">'+e.notes.substring(0,60)+(e.notes.length>60?'...':'')+'</div>':'')+'</div>'+(e.result?'<div class="res-badge">'+e.result+'</div>':'')+'<div style="display:flex;gap:4px;flex-direction:column;flex-shrink:0;"><button class="btn-ghost" onclick="openEventModal('+e.idx+')" style="font-size:11px;padding:5px 8px;"><i class="ti ti-edit"></i></button><button class="btn-danger" onclick="delEvent('+e.idx+')" style="font-size:11px;padding:5px 8px;"><i class="ti ti-trash"></i></button></div></div>';
+  }).join('');
+}
+function toggleResult(){document.getElementById('resultGroup').style.display=document.getElementById('eType').value==='ottelu'||document.getElementById('eType').value==='Game'?'block':'none';}
+function openEventModal(i){
+  editE=i!=null?i:null;
+  document.getElementById('emTitle').textContent=i!=null?T('editEvent'):T('newEvent');
+  if(i!=null){const e=S.events[i];document.getElementById('eName').value=e.name;document.getElementById('eType').value=e.type;document.getElementById('eDate').value=e.date||'';document.getElementById('eTime').value=e.time||'';document.getElementById('eTimeEnd').value=e.timeEnd||'';document.getElementById('eLocation').value=e.location||'';document.getElementById('eResult').value=e.result||'';document.getElementById('eNotes').value=e.notes||'';}
+  else{['eName','eDate','eTime','eTimeEnd','eLocation','eResult','eNotes'].forEach(x=>document.getElementById(x).value='');document.getElementById('eType').value='harjoitus';document.getElementById('eDate').value=new Date().toISOString().split('T')[0];}
+  toggleResult();
+  document.getElementById('eventModal').classList.add('open');
+}
+function closeEventModal(){document.getElementById('eventModal').classList.remove('open');}
+function saveEvent(){
+  const e={name:document.getElementById('eName').value.trim()||'Tapahtuma',type:document.getElementById('eType').value,date:document.getElementById('eDate').value,time:document.getElementById('eTime').value,timeEnd:document.getElementById('eTimeEnd').value,location:document.getElementById('eLocation').value.trim(),result:document.getElementById('eResult').value.trim(),notes:document.getElementById('eNotes').value.trim()};
+  if(editE!=null)S.events[editE]=e;else S.events.push(e);
+  closeEventModal();renderEvents();populateAttEventSelect();save(true);showToast(T('savedEvent'));
+}
+function delEvent(i){if(confirm(T('delEvent'))){S.events.splice(i,1);renderEvents();populateAttEventSelect();save(true);}}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+function renderStats(){
+  document.getElementById('statP').textContent=S.players.length;
+  document.getElementById('statG').textContent=S.events.filter(e=>e.type==='ottelu'||e.type==='Game').length;
+  document.getElementById('statT').textContent=S.events.filter(e=>e.type==='harjoitus'||e.type==='Practice').length;
+  const el=document.getElementById('statsTable');if(!el)return;
+  if(!S.players.length){el.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+T('noPlayers')+'</p>';return;}
+  el.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;"><thead><tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px 0;color:var(--text-muted);font-weight:600;">#</th><th style="text-align:left;padding:6px 0;color:var(--text-muted);font-weight:600;">'+T('colPlayer')+'</th><th style="text-align:left;padding:6px 0;color:var(--text-muted);font-weight:600;">'+T('colTeam')+'</th><th style="text-align:left;padding:6px 0;color:var(--text-muted);font-weight:600;">'+T('colBirth')+'</th><th style="text-align:right;padding:6px 0;color:var(--text-muted);font-weight:600;">'+T('colAtt')+'</th></tr></thead><tbody>'+S.players.map((p,pi)=>{const pct=calcAttPct(pi);return'<tr style="border-bottom:1px solid var(--border);"><td style="padding:7px 0;color:var(--text-muted);font-weight:600;">'+(p.number||'–')+'</td><td style="padding:7px 0;"><span style="font-weight:500;">'+p.first+' '+p.last+'</span>'+(p.pos!=='EI'?' <span class="pos-badge pos-'+p.pos+'">'+p.pos+'</span>':'')+(p.injured?' <span style="font-size:11px;color:var(--danger);">● loukk.</span>':'')+'</td><td style="padding:7px 0;">'+(p.team?teamBadge(p.team):'<span style="color:var(--text-muted);">–</span>')+'</td><td style="padding:7px 0;color:var(--text-muted);">'+(p.year||'–')+'</td><td style="padding:7px 0;text-align:right;font-family:\'Barlow Condensed\',sans-serif;font-weight:700;font-size:14px;color:'+(pct>=75?'var(--green)':pct>=50?'#8a6800':'var(--danger)')+';">'+pct+'%</td></tr>';}).join('')+'</tbody></table>';
+}
+
+// ── MODAL CLOSE ON BACKDROP ───────────────────────────────────────────────────
+['playerModal','eventModal','teamsModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this){if(id==='teamsModal')closeTeamsModal();else if(id==='playerModal')closePlayerModal();else closeEventModal();}});
+});
+document.getElementById('newTeamInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTeam();});
+document.getElementById('teamNameInput').addEventListener('change',()=>save());
+
+// ── STARTUP ───────────────────────────────────────────────────────────────────
+// Start timeout BEFORE Firebase loads
+_loadTimer=setTimeout(()=>{
+  const ls=document.getElementById('loadingScreen');
+  if(ls&&!ls.classList.contains('hidden')){
+    const isFile=location.protocol==='file:';
+    showLoadingError(isFile?T('fileErr'):T('connectErr'),isFile?T('fileHint'):T('connectHint'));
+  }
+},8000);
+
+// Wire dismiss button
+document.getElementById('dismissBtn').addEventListener('click',dismissLoading);
+
+applyLang();
+// Load from localStorage immediately so app works offline
+const hadLocal=loadFromLocal();
+if(hadLocal)renderAll();
+// Try Firebase
+initFirebase();
+// Show app after loading (either Firebase will call dismissLoading or timeout will)
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log('SW registered'))
+      .catch(err => console.log('SW failed:', err));
+  });
+}
+</script>
+</body>
+</html>
